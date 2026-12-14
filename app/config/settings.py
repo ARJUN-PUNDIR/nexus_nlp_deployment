@@ -16,6 +16,8 @@ load_dotenv(dotenv_path=env_path)
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
+NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
 
 # LangSmith Observability & Tracing Configuration
 LANGCHAIN_TRACING_V2 = os.getenv("LANGCHAIN_TRACING_V2", "false")
@@ -39,19 +41,24 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 # Change provider strings below to switch models project-wide!
 # =====================================================================
 
-# LLM Provider Options: "ollama", "openai", "anthropic"
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+# LLM Provider Options: "nvidia", "ollama", "openai", "anthropic"
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "nvidia")
 
 # LLM Model Name Options:
+# - NVIDIA: "meta/llama-3.2-11b-vision-instruct", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
 # - Ollama: "qwen3:4b", "llama3.1:8b", "mistral:7b"
 # - OpenAI: "gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"
 # - Anthropic: "claude-3-5-sonnet-20241022", "claude-3-haiku-20240307"
-LLM_MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+if LLM_PROVIDER.lower() == "nvidia":
+    LLM_MODEL_NAME = os.getenv("NVIDIA_MODEL", "meta/llama-3.2-11b-vision-instruct")
+else:
+    LLM_MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 
 # LLM Temperature (0.0 = deterministic/factual, 0.7 = creative)
 TEMPERATURE = float(os.getenv("TEMPERATURE", "0.2"))
+MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096"))
 
-# Embedding Provider Options: "huggingface", "ollama", "openai"
+# Embedding Provider Options: "huggingface", "ollama", "openai", "nvidia"
 EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "huggingface")
 
 # Embedding Model Name Options:

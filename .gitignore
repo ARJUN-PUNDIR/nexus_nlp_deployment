@@ -35,6 +35,17 @@ htmlcov/
 # Temporary files & Scratch scripts
 temp.py
 scratch/
+create_research_gap_excel.py
+generate_*.py
+.langgraph_api/
+
+# Research Papers, Figures & Offline Eval Dumps
+*.docx
+*.tex
+*.xlsx
+nexus_architecture_diagram.png
+nexus_benchmark_charts.png
+evals/
 
 # System & IDE files
 .DS_Store
@@ -49,7 +60,8 @@ Thumbs.db
 *.swp
 *.swo
 
-# Environment Variables & Secrets
+# Environment Variables & Secrets (keep safe .env.example template)
 .env
 .env.local
 .env.*
+!.env.example

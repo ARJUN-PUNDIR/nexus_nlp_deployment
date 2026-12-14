@@ -6,6 +6,7 @@ from typing import Any
 from langchain_core.messages import SystemMessage
 from app.graph.state import AgentState
 from app.config import get_llm
+from app.config.model_factory import resolve_llm
 
 
 llm = get_llm()
@@ -38,7 +39,7 @@ Conversation History:
 Output ONLY the updated 2-3 sentence summary:"""
 
         try:
-            new_summary = llm.invoke(summarize_prompt).content.strip()
+            new_summary = resolve_llm(llm).invoke(summarize_prompt).content.strip()
             print(f"   └─ ✅ Compact Summary: '{new_summary}'")
         except Exception:
             new_summary = existing_summary

@@ -32,8 +32,26 @@ app.add_middleware(
 app.include_router(api_router)
 
 
+import os
+import socket
+
+
+def get_available_port(default_port: int = 8000) -> int:
+    env_port = os.environ.get("PORT")
+    if env_port:
+        return int(env_port)
+    for p in [default_port, 8001, 8005, 8080]:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", p)) != 0:
+                return p
+    return default_port
+
+
 if __name__ == "__main__":
-    print("\n🚀 Starting Nexus AI FastAPI Server...")
-    print("📖 Swagger UI Docs: http://localhost:8000/docs")
-    print("📖 ReDoc Docs:      http://localhost:8000/redoc\n")
-    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=True)
+    port = get_available_port(8000)
+    print(f"\n🚀 Starting Nexus AI FastAPI Server on port {port}...")
+    print(f"📖 Web Studio:     http://localhost:{port}/")
+    print(f"📖 Swagger UI Docs: http://localhost:{port}/docs")
+    print(f"📖 ReDoc Docs:      http://localhost:{port}/redoc\n")
+    reload_enabled = os.environ.get("UVICORN_RELOAD", "false").lower() == "true"
+    uvicorn.run("server:app", host="0.0.0.0", port=port, reload=reload_enabled)

@@ -6,6 +6,7 @@ from typing import Any
 from langchain_core.messages import AIMessage
 from app.graph.state import AgentState
 from app.config import get_llm
+from app.config.model_factory import resolve_llm
 from app.utils.memory_summarizer import prepare_summarized_messages
 
 
@@ -45,7 +46,7 @@ Output ONLY a single word: DIRECT, WEB, DOC, or HYBRID. Do not output anything e
 """
 
     try:
-        decision = llm.invoke(router_prompt).content.strip().upper()
+        decision = resolve_llm(llm).invoke(router_prompt).content.strip().upper()
         if "DOC" in decision:
             print("   └─ 📚 Decision: DOC required (Local RAG). Routing directly to RAG Node (0 Web API calls).")
             state["research_mode"] = "doc"
@@ -78,7 +79,7 @@ def direct_responder_node(state: AgentState) -> dict[str, Any]:
 
     full_conversation, new_summary = prepare_summarized_messages(state)
 
-    response = llm.invoke(full_conversation)
+    response = resolve_llm(llm).invoke(full_conversation)
     answer = response.content
     print("   └─ ✅ Direct answer generation complete.")
 

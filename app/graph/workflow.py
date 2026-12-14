@@ -47,6 +47,20 @@ def route_plan_approval(state: AgentState) -> str:
     return "searcher"
 
 
+def web_planner_node(state: AgentState) -> dict:
+    """Runs planner_node while persisting web research mode in graph state."""
+    res = planner_node(state)
+    res["research_mode"] = "web"
+    return res
+
+
+def hybrid_planner_node(state: AgentState) -> dict:
+    """Runs planner_node while persisting hybrid research mode so rag_searcher runs after searcher."""
+    res = planner_node(state)
+    res["research_mode"] = "hybrid"
+    return res
+
+
 # ---------------------------------------------------------
 # Build LangGraph Multi-Agent Workflow
 # ---------------------------------------------------------
@@ -55,7 +69,8 @@ builder = StateGraph(AgentState)
 
 # Add Domain Nodes
 builder.add_node("direct_responder", direct_responder_node)
-builder.add_node("planner", planner_node)
+builder.add_node("planner", web_planner_node)
+builder.add_node("hybrid_planner", hybrid_planner_node)
 builder.add_node("plan_approval", plan_approval_node)
 builder.add_node("searcher", searcher_node)
 builder.add_node("rag_searcher", rag_search_node)
@@ -70,12 +85,13 @@ builder.add_conditional_edges(
         "direct_responder": "direct_responder",
         "doc_searcher": "rag_searcher",
         "web_planner": "planner",
-        "hybrid_planner": "planner",
+        "hybrid_planner": "hybrid_planner",
     },
 )
 
 # Planner -> Human Plan Approval Node
 builder.add_edge("planner", "plan_approval")
+builder.add_edge("hybrid_planner", "plan_approval")
 
 # Conditional Edge after Plan Approval: Cancelled goes to Writer, Approved goes to Searcher
 builder.add_conditional_edges(

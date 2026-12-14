@@ -2,12 +2,14 @@
 Web Search & Quality Reflection Nodes for Nexus AI
 """
 
+import re
 from typing import Any
 from concurrent.futures import ThreadPoolExecutor
 
 from app.graph.state import AgentState
 from app.tools import web_search_tool
 from app.config import get_llm
+from app.config.model_factory import resolve_llm
 
 
 # Initialize LLM via central Model Factory
@@ -30,10 +32,11 @@ Topic: "{query}"
 Rules:
 1. Output ONLY 2 to 3 search queries, one per line.
 2. Do not include numbers, bullet points, or extra text.
+3. Preserve explicit years, dates, versions, metrics, and entity names mentioned in the Topic.
 """
 
     try:
-        response = llm.invoke(planner_prompt).content.strip()
+        response = resolve_llm(llm).invoke(planner_prompt).content.strip()
         lines = [line.strip("- *1234567890. ") for line in response.split("\n") if line.strip()]
         sub_queries = [q for q in lines if len(q) > 3][:3]
 
@@ -108,12 +111,17 @@ def reflection_node(state: AgentState) -> dict[str, Any]:
 
     print(f"\n🧐 [NODE: Reflection] Auditing search result quality (Pass #{loop_count}) for: '{query}'")
 
-    context_preview = "\n".join(item.get("content", "")[:300] for item in search_results[:3])
+    # Include latest retrieved sources (prioritizing newly fetched Pass-2 items alongside Pass-1 context)
+    selected_items = search_results[-6:] if len(search_results) > 6 else search_results
+    context_preview = "\n\n".join(
+        f"[{item.get('source_type', 'source').upper()}] {item.get('title', 'Result')}\n{item.get('content', '')[:600]}"
+        for item in selected_items
+    )
 
     audit_prompt = f"""You are a Quality Control Auditor for a research platform.
-Analyze the retrieved search context for topic: "{query}"
+Analyze ALL retrieved search results below for topic: "{query}"
 
-Retrieved Context Preview:
+Retrieved Context Preview ({len(search_results)} total sources collected):
 {context_preview}
 
 Critique the completeness of this context in 2 short sentences.
@@ -123,23 +131,32 @@ Status: COMPLETE (or INCOMPLETE)
 """
 
     try:
-        response = llm.invoke(audit_prompt).content.strip()
+        response = resolve_llm(llm).invoke(audit_prompt).content.strip()
         critique = response
-        is_sufficient = "INCOMPLETE" not in response.upper()
+        status_match = re.search(r"status\s*:\s*(COMPLETE|INCOMPLETE)", response, re.IGNORECASE)
+        if status_match:
+            is_sufficient = status_match.group(1).upper() == "COMPLETE"
+        else:
+            is_sufficient = "INCOMPLETE" not in response.upper()
     except Exception as err:
         critique = f"Audit completed ({err})."
         is_sufficient = True
 
     first_line = critique.splitlines()[0] if critique else "Search data inspected."
     print(f"   ├─ Audit Critique: {first_line}")
-    print(f"   └─ Quality Status: {'ACCEPTED ✅' if is_sufficient else 'INCOMPLETE ⚠️ (Re-search requested)'}")
+    if is_sufficient:
+        print("   └─ Quality Status: ACCEPTED ✅")
+    elif loop_count < 2:
+        print("   └─ Quality Status: INCOMPLETE ⚠️ (Re-search requested)")
+    else:
+        print("   └─ Quality Status: MAX LOOPS REACHED ⏹️ (Proceeding to Report Writer)")
 
     supplementary_queries = []
     if not is_sufficient and loop_count < 2:
         print("   └─ 🔄 Generating targeted supplementary sub-queries for missing gaps...")
         supp_prompt = f"Topic: '{query}'. Search context is missing details. Output 2 specific sub-queries for web search, one per line:"
         try:
-            supp_resp = llm.invoke(supp_prompt).content.strip()
+            supp_resp = resolve_llm(llm).invoke(supp_prompt).content.strip()
             supplementary_queries = [q.strip("- *1234567890. ") for q in supp_resp.split("\n") if len(q.strip()) > 3][:2]
         except Exception:
             supplementary_queries = [f"{query} latest technical details"]

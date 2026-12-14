@@ -50,7 +50,15 @@ def _load_sqlite_saver_class() -> Any:
 def get_sqlite_checkpointer(db_filename: str = "nexus_memory.db") -> Any:
     """
     Initializes a persistent SQLite checkpointer for LangGraph memory.
+    Falls back to MemorySaver if SQLite saver is not available.
     """
-    SqliteSaver = _load_sqlite_saver_class()
+    saver_class = _load_sqlite_saver_class()
+    try:
+        from langgraph.checkpoint.memory import MemorySaver
+        if saver_class is MemorySaver:
+            return MemorySaver()
+    except Exception:
+        pass
+
     conn = sqlite3.connect(db_filename, check_same_thread=False)
-    return SqliteSaver(conn)
+    return saver_class(conn)

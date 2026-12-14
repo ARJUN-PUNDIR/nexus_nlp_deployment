@@ -8,8 +8,8 @@ from app.nodes.direct_nodes import direct_responder_node
 from app.utils.memory_summarizer import prepare_summarized_messages
 
 
-@patch("langchain_ollama.ChatOllama.invoke")
-def test_prepare_summarized_messages_short(mock_invoke):
+@patch("app.utils.memory_summarizer.llm")
+def test_prepare_summarized_messages_short(mock_llm):
     state = {
         "messages": [
             HumanMessage(content="my name is arjun"),
@@ -22,9 +22,9 @@ def test_prepare_summarized_messages_short(mock_invoke):
     assert summary == ""
 
 
-@patch("langchain_ollama.ChatOllama.invoke")
-def test_prepare_summarized_messages_long(mock_invoke):
-    mock_invoke.return_value = MagicMock(content="User's name is Arjun. User works on Nexus AI.")
+@patch("app.utils.memory_summarizer.llm")
+def test_prepare_summarized_messages_long(mock_llm):
+    mock_llm.invoke.return_value = MagicMock(content="User's name is Arjun. User works on Nexus AI.")
 
     messages = [
         HumanMessage(content="hi"),

@@ -6,9 +6,9 @@ from unittest.mock import patch, MagicMock
 from app.nodes.web_search_nodes import planner_node
 
 
-@patch("langchain_ollama.ChatOllama.invoke")
-def test_planner_node_decomposition(mock_invoke):
-    mock_invoke.return_value = MagicMock(
+@patch("app.nodes.web_search_nodes.llm")
+def test_planner_node_decomposition(mock_llm):
+    mock_llm.invoke.return_value = MagicMock(
         content="""Quantum computing principles 2026
 NIST post-quantum cryptography standards
 Quantum key distribution real world deployment"""
